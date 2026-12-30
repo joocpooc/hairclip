@@ -3,7 +3,7 @@
 Your clip is a tiny screen that shows pictures, GIFs, drawings and words. You choose them on your phone.
 
 ## Get the app (once)
-1. On your phone, open **Chrome** and go to: `https://__________________________` *(link written here)*
+1. On your phone, open **Chrome** and go to: **https://joocpooc.github.io/hairclip/**
 2. Tap **⋮** (top right), then **Add to Home screen**. Now it opens like a normal app, even offline.
 
 ## Connect your clip (first time)

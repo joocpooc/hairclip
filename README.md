@@ -19,7 +19,7 @@ npm test           # unit tests (container, chunking, CRC, protocol, editors)
 npm run build      # type-check + production build into web/dist
 ```
 
-**Deploy:** push to `main`. Before the first deploy, set the repo's **Settings → Pages → Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` tests, builds and publishes the app to `https://<your-user>.github.io/<repo>/`. Web Bluetooth needs HTTPS, which Pages provides.
+**Deploy:** push to `main`. Before the first deploy, set the repo's **Settings → Pages → Source** to **GitHub Actions**. The workflow in `.github/workflows/pages.yml` tests, builds and publishes the app to **https://joocpooc.github.io/hairclip/**. Web Bluetooth needs HTTPS, which Pages provides.
 
 **Simulated clip:** In Settings, turn on "Simulated clip" to try everything without hardware. It is the default when the browser has no Web Bluetooth.
 
