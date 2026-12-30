@@ -96,10 +96,10 @@ One custom service, three characteristics. **All of them require an encrypted, a
 
 ## 6. Firmware architecture
 
-- **Platform:** PlatformIO with the **pioarduino** platform (Arduino-ESP32 3.x / ESP-IDF 5.x). The Waveshare demo requires Arduino core ≥ 3.0.2, and the official PlatformIO platform stops at Arduino 2.x. Libraries: LovyanGFX 1.2.x, NimBLE-Arduino 2.x. Exact versions get pinned in `platformio.ini` in M4, after a test build.
+- **Platform:** PlatformIO with the **pioarduino** platform (Arduino-ESP32 3.x / ESP-IDF 5.x). The Waveshare demo requires Arduino core ≥ 3.0.2, and the official PlatformIO platform stops at Arduino 2.x. Pinned: pioarduino 55.03.313 (Arduino-ESP32 3.3 / ESP-IDF 5.5), LovyanGFX 1.3.2, NimBLE-Arduino 2.6.1.
 - **Board:** `esp32-s3-devkitc-1` with overrides: 16 MB flash, `qio_opi` (octal PSRAM), USB-CDC on boot.
 - **Partitions (16 MB):** nvs 24K · phy 4K · factory app 3 MB · **littlefs ≈ 12.9 MB** · coredump 64K. There's no OTA, because Wi-Fi is never used and updates happen over USB.
-- **Modules:** `display` (LovyanGFX panel config, a full-frame back buffer in PSRAM, a 172×320 RGB565 sprite, push the whole frame in one go) · `container` (parse and validate; shared with the native tests) · `player` (decode the current frame into the back buffer with LovyanGFX's built-in TJpgDec/pngle, wait out the frame's duration, push. Scroll decodes the strip once into PSRAM and pushes windows of it) · `storage` (LittleFS, atomic writes, playlist/state) · `settings` (NVS Preferences) · `ble` (NimBLE service, security, transfer state machine) · `buttons` (debounced short/double/long-press on GPIO0) · `power` · `serial_cmd` (a test console: `info`, `ls`, `show <id>`, `rm <id>`, `put <id> <size> <crc>` followed by raw bytes, `bonds`, `reset`).
+- **Modules:** `display` (LovyanGFX panel config, a full-frame back buffer in PSRAM, a 172×320 RGB565 sprite, push the whole frame in one go) · `container` (parse and validate; shared with the native tests) · `player` (decode the current frame into the back buffer with LovyanGFX's built-in TJpgDec/pngle, wait out the frame's duration, push. Scroll decodes the strip once into PSRAM and pushes windows of it) · `storage` (LittleFS, atomic writes, playlist/state) · `settings` (NVS Preferences) · `ble` (NimBLE service, security, transfer state machine) · `buttons` (debounced short/double/long-press on GPIO0) · `power` · `serial_cmd` (a test console: `info`, `ls`, `show <id>`, `next`, `rm <id>`, `bright`, `orient`, `put <id> <size> <crc>` followed by raw bytes, `ble`, `pair`, `sleep`, `erase yes`; type `help`).
 - **Behaviour:**
   - At boot: restore settings and the last item. If there's no content, play a built-in default animation.
   - Bluetooth is on for 3 min after boot, then turns off when idle. A double press turns it on for 3 min. An open connection keeps it on. The app disconnects after 5 min of no use.
@@ -113,9 +113,10 @@ One custom service, three characteristics. **All of them require an encrypted, a
 - **Pairing window** is open only when there are no bonds (first setup) or for 3 min after a 5 s BOOT hold. Outside the window:
   1. No passkey is shown, so a MITM pairing can't complete.
   2. In `onAuthenticationComplete`, if the peer isn't an already-bonded identity, the device deletes any new bond and disconnects.
-  3. If a connection doesn't reach authenticated encryption within 10 s, it's dropped.
+  3. If a connection doesn't reach authenticated encryption within 10 s, it's dropped (90 s while a pairing code is on screen, to give her time to type it). A pairing attempt outside the window is dropped immediately.
   4. Every characteristic requires authenticated encryption, so nothing is readable or writable before that.
-- The bond limit is configured to a small number. A successful pairing in the window replaces the old bond, so it's always one phone.
+- A successful pairing in the window deletes every other bond and closes the window, so it's always one phone. The notification descriptor (CCCD) also requires authenticated encryption.
+- Outside the Bluetooth window the NimBLE stack is de-initialised, so the radio is completely off.
 - Factory reset (15 s hold) erases bonds. The guide tells her to "Forget" the clip in Android Bluetooth settings afterwards.
 
 ## 7. Testing

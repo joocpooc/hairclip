@@ -48,7 +48,7 @@ export class BleTransport implements Transport {
     const msg = String((lastErr as Error)?.message ?? '');
     if (/auth|encrypt|insufficient|pair/i.test(msg))
       throw new LinkError('pairing', 'Pairing failed. On the clip, hold the button for 5 seconds to allow pairing, then connect and type the code shown on the clip.');
-    throw new LinkError('rejected', "Couldn't connect. If the clip was reset, open Android Bluetooth settings, choose “Forget” on Hairclip, and connect again.");
+    throw new LinkError('rejected', "The clip didn't accept this phone. To pair it, hold the clip's button for 5 seconds, then connect again. If the clip was reset, first open Android Bluetooth settings and choose “Forget” on Hairclip.");
   }
 
   private handleNotify = (e: Event) => {
