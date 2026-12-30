@@ -1,0 +1,8 @@
+{
+  "name": "hcl_core",
+  "version": "1.0.0",
+  "description": "Hairclip container, CRC32 and upload receiver (hardware independent)",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": { "flags": "-std=gnu++17" }
+}

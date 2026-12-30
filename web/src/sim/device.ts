@@ -12,7 +12,7 @@ import { db } from '../store/db';
 import type { ClipView } from '../ui/clip';
 
 export const FW_VERSION = '1.0.0';
-const STORAGE_TOTAL = 12_976_128; // littlefs partition size (firmware/partitions.csv)
+const STORAGE_TOTAL = 13_500_416; // littlefs partition size (firmware/partitions.csv)
 const BLOCK = 4096;
 const MTU = 247;
 const BLE_WINDOW_MS = 3 * 60_000;
