@@ -4,6 +4,8 @@ import { MockTransport } from '../transport/mock';
 import type { Transport } from '../transport/transport';
 import type { Info, DeviceSettings } from '../core/protocol';
 import { h, sheet } from '../ui/dom';
+import { db } from '../store/db';
+import { rememberOrientation } from './prefs';
 
 export type ConnState = 'idle' | 'connecting' | 'ready';
 const IDLE_DISCONNECT_MS = 5 * 60_000;
@@ -17,6 +19,8 @@ class Connection {
   info: Info | null = null;
   settings: DeviceSettings | null = null;
   currentId = 0;
+  /** id → size of everything stored on the clip (known while connected). */
+  clipItems = new Map<number, number>();
   lastError = '';
   simulated = true;
   private listeners = new Set<() => void>();
@@ -62,6 +66,8 @@ class Connection {
       this.info = c.info;
       this.currentId = c.info?.currentId ?? 0;
       this.settings = await c.getSettings();
+      rememberOrientation(this.settings.landscape);
+      await this.syncAfterConnect(c);
       this.state = 'ready';
       this.touch();
       this.emit();
@@ -74,10 +80,33 @@ class Connection {
     }
   }
 
-  /** Re-reads storage/battery info. */
+  /** Re-reads storage/battery info and the clip's item list. */
   async refresh() {
     if (!this.client) return;
-    try { this.info = await this.client.hello(); this.emit(); } catch { /* reported by onClose */ }
+    try {
+      this.info = await this.client.hello();
+      this.clipItems = new Map((await this.client.list()).map((i) => [i.id, i.size]));
+      this.emit();
+    } catch { /* reported by onClose */ }
+  }
+
+  /** Deletes made while disconnected are applied on the next connection. */
+  async queueDelete(id: number) {
+    const q = await db.getKV<number[]>('pending-deletes', []);
+    if (!q.includes(id)) q.push(id);
+    await db.setKV('pending-deletes', q);
+  }
+  private async syncAfterConnect(c: ClipClient) {
+    const q = await db.getKV<number[]>('pending-deletes', []);
+    for (const id of q) await c.remove(id).catch(() => {});
+    if (q.length) await db.setKV('pending-deletes', []);
+    this.clipItems = new Map((await c.list()).map((i) => [i.id, i.size]));
+    if (q.length) this.info = await c.hello();
+  }
+
+  /** Is this exact version of the item on the clip? */
+  isOnClip(id: number, sentCrc: number | undefined, size: number) {
+    return sentCrc !== undefined && this.clipItems.get(id) === size;
   }
 
   touch() {

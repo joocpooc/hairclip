@@ -101,6 +101,7 @@ export async function saveItem(existing: Item | undefined, fields: { type: ItemT
   const item: Item = existing
     ? { ...existing, ...fields, name: existing.name, updated: now, sentCrc: undefined }
     : { id: newId(), created: now, updated: now, order: await db.nextOrder(), favourite: false, ...fields };
+  void navigator.storage?.persist?.(); // ask the browser not to evict her originals
   try {
     await db.put(item);
   } catch {

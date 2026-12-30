@@ -1,5 +1,5 @@
 // Pixel art: grid editor at the screen's ratio, nearest-neighbour scaling only, multi-frame with onion skin.
-import { h, icon, slider, segmented, toast } from '../ui/dom';
+import { h, icon, slider, segmented, toast, sheet } from '../ui/dom';
 import { screenSize, type Orientation } from '../core/constants';
 import type { Item } from '../store/db';
 import { openPage, topBar, buildContainer, saveItem, finish, makeThumb, defaultName, blobBytes, toBlob, Codec } from './common';
@@ -255,7 +255,7 @@ export async function openPixelEditor(existing?: Item, opts: { grid?: number; or
 
 /** Grid/orientation picker shown before a new pixel-art canvas opens. */
 export function choosePixelGrid(): Promise<{ grid: number; orientation: Orientation } | null> {
-  return import('../ui/dom').then(({ sheet }) => new Promise((resolve) => {
+  return new Promise((resolve) => {
     let orientation: Orientation = defaultOrientation();
     let result: { grid: number; orientation: Orientation } | null = null;
     const list = h('div', { class: 'grid-choices' });
@@ -270,7 +270,7 @@ export function choosePixelGrid(): Promise<{ grid: number; orientation: Orientat
       h('h2', null, 'Pick a canvas'),
       segmented<Orientation>([{ value: 'portrait', label: 'Tall' }, { value: 'landscape', label: 'Wide' }], orientation, (v) => { orientation = v; render(); }),
       list), { onClose: () => resolve(result) });
-  }));
+  });
 }
 
 export async function startPixelArt() {

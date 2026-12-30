@@ -8,9 +8,9 @@ import { friendlyError } from '../transport/client';
 
 export function batteryText(mv: number): string | null {
   if (!mv) return null;
-  if (mv > 4250) return 'On USB power';
+  if (mv > 4250) return 'on USB power';
   const pct = Math.max(0, Math.min(100, Math.round(((mv - 3300) / (4150 - 3300)) * 100)));
-  return `Battery about ${Math.round(pct / 5) * 5}%`;
+  return `about ${Math.round(pct / 5) * 5}%`;
 }
 
 export function clipScreen(): HTMLElement {
@@ -71,7 +71,7 @@ export function clipScreen(): HTMLElement {
       rows.push(
         h('div', { class: 'meter', title: 'Storage on the clip' },
           h('div', { class: 'meter-fill', style: `width:${Math.min(100, (used / i.storageTotal) * 100).toFixed(1)}%` })),
-        h('p', { class: 'muted small' }, `${fmtBytes(i.storageFree)} free on the clip${bat ? ` · ${bat}` : ''}`),
+        h('p', { class: 'muted small' }, `${fmtBytes(i.storageFree)} free on the clip${bat ? ` · battery ${bat}` : ''}`),
       );
     }
     const btn = ready
