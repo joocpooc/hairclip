@@ -23,6 +23,8 @@ void begin() {
 
 bool isDown() { return stable_; }
 
+bool busy() { return stable_ || raw_ != stable_ || pendingClickAt_ != 0; }
+
 uint32_t heldMs(uint32_t now) { return stable_ && !eraseFired_ ? now - downAt_ : 0; }
 
 Event poll(uint32_t now) {

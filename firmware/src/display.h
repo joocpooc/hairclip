@@ -15,5 +15,7 @@ LGFX_Sprite& fb();
 void push();
 /** Backlight off and panel sleep (for deep sleep). */
 void powerOff();
+/** Waits for any pending SPI/DMA transfer (before light sleep). */
+void waitIdle();
 LGFX_Device& lcd();
 }  // namespace display

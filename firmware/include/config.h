@@ -71,6 +71,8 @@
 
 // Light sleep between frames when Bluetooth is off. Breaks USB serial while asleep, so
 // it is skipped whenever USB is connected (power.cpp).
+// UNCONFIRMED on hardware: light sleep between frames (battery only, Bluetooth off, no USB host).
+// If the screen flickers or the button feels unresponsive on battery, set to 0.
 #define POWER_LIGHT_SLEEP 1
 // UNCONFIRMED: when to treat the battery reading as "on USB" (no battery, or charging).
 #define USB_POWER_MV 4250

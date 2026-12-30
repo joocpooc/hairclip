@@ -105,7 +105,7 @@ One custom service, three characteristics. **All of them require an encrypted, a
   - Bluetooth is on for 3 min after boot, then turns off when idle. A double press turns it on for 3 min. An open connection keeps it on. The app disconnects after 5 min of no use.
   - BOOT short press: next item. Hold 5 s: **pairing mode** (Bluetooth on, new pairing allowed for 3 min). Hold 15 s: **erase** bonds, content and settings. Past 5 s the screen shows a countdown ("release now to pair / keep holding to erase 10…1").
   - Brightness defaults to 40% and is capped at 80% (config). Sleep timer: after N minutes the clip goes into deep sleep, and BOOT wakes it (this acts as a reboot that restores the last item). "Screen off" in Settings does the same immediately.
-  - Between frames: `delay()` when Bluetooth is on. When it's off, light sleep with timer + GPIO0 wake, disabled while USB serial is in use (`POWER_LIGHT_SLEEP` flag). The CPU runs at 160 MHz. Wi-Fi is never started.
+  - Between frames: `delay()` when Bluetooth is on. When it's off and the clip runs on battery, light sleep with timer + GPIO0 wake (`POWER_LIGHT_SLEEP` flag). It's skipped while a USB host is connected, while the battery reading says USB power, during the first 30 s after boot, and while the button is busy or an overlay is up. The backlight PWM runs on LEDC with the RC_FAST clock and keep-alive, so it doesn't flicker in light sleep, and it's held low in deep sleep. The CPU runs at 160 MHz. Wi-Fi is never started.
   - Battery: millivolts from GPIO1 ×3 × correction, averaged. It's reported to the app as volts plus a rough percentage. `LOW_BATTERY_SHUTDOWN` is **0 by default**.
 
 ### Security ("only she can use it")

@@ -376,8 +376,9 @@ void loop() {
   uint32_t until = nextDraw_ - millis();
   if ((int32_t)until < 0) until = 0;
   if (rotateAt_) { const int32_t r = (int32_t)(rotateAt_ - millis()); if (r >= 0 && (uint32_t)r < until) until = r; }
-  if (buttons::isDown() || uploading_ || uxQueueMessagesWaiting(queue_)) until = 0;
-  power::idle(until > 20 ? 20 : until);
+  if (uploading_ || uxQueueMessagesWaiting(queue_)) until = 0;
+  else if (ui::active(millis()) && until > 50) until = 50;
+  power::idle(until);
 }
 
 }  // namespace app

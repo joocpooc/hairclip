@@ -1,4 +1,5 @@
 #include "display.h"
+#include <driver/ledc.h>
 #include "config.h"
 
 namespace {
@@ -6,7 +7,6 @@ namespace {
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ST7789 panel_;
   lgfx::Bus_SPI bus_;
-  lgfx::Light_PWM light_;
 
  public:
   LGFX() {
@@ -45,15 +45,6 @@ class LGFX : public lgfx::LGFX_Device {
       c.bus_shared = false;
       panel_.config(c);
     }
-    {
-      auto c = light_.config();
-      c.pin_bl = LCD_PIN_BL;
-      c.invert = false;
-      c.freq = LCD_BL_PWM_HZ;
-      c.pwm_channel = 0;
-      light_.config(c);
-      panel_.setLight(&light_);
-    }
     setPanel(&panel_);
   }
 };
@@ -61,6 +52,36 @@ class LGFX : public lgfx::LGFX_Device {
 LGFX lcd_;
 LGFX_Sprite fb_(&lcd_);
 bool ok_ = false;
+
+// Backlight PWM on the IDF LEDC driver, clocked from RC_FAST and kept alive in light sleep
+// (LovyanGFX's Light_PWM uses the APB clock, which stops in light sleep and would flicker).
+constexpr ledc_channel_t BL_CH = LEDC_CHANNEL_0;
+constexpr uint32_t BL_MAX = (1u << 10) - 1;
+
+void backlightBegin() {
+  gpio_hold_dis((gpio_num_t)LCD_PIN_BL);  // released after deep sleep (see power.cpp)
+  ledc_timer_config_t t = {};
+  t.speed_mode = LEDC_LOW_SPEED_MODE;
+  t.duty_resolution = LEDC_TIMER_10_BIT;
+  t.timer_num = LEDC_TIMER_0;
+  t.freq_hz = LCD_BL_PWM_HZ;
+  t.clk_cfg = LEDC_USE_RC_FAST_CLK;
+  ledc_timer_config(&t);
+  ledc_channel_config_t c = {};
+  c.gpio_num = LCD_PIN_BL;
+  c.speed_mode = LEDC_LOW_SPEED_MODE;
+  c.channel = BL_CH;
+  c.timer_sel = LEDC_TIMER_0;
+  c.duty = 0;
+  c.hpoint = 0;
+  c.sleep_mode = LEDC_SLEEP_MODE_KEEP_ALIVE;
+  ledc_channel_config(&c);
+}
+
+void backlight(uint32_t duty) {
+  ledc_set_duty(LEDC_LOW_SPEED_MODE, BL_CH, duty > BL_MAX ? BL_MAX : duty);
+  ledc_update_duty(LEDC_LOW_SPEED_MODE, BL_CH);
+}
 
 bool makeFb() {
   fb_.deleteSprite();
@@ -74,8 +95,8 @@ bool makeFb() {
 namespace display {
 
 bool begin() {
+  backlightBegin();  // off until the first frame (avoids a white flash)
   lcd_.init();
-  lcd_.setBrightness(0);  // avoid a white flash before the first frame
   lcd_.setRotation(0);
   lcd_.fillScreen(TFT_BLACK);
   ok_ = makeFb();
@@ -97,7 +118,7 @@ void setOrientation(bool landscape, bool flip) {
 void setBrightness(uint8_t pct) {
   if (pct > MAX_BRIGHTNESS) pct = MAX_BRIGHTNESS;
   if (pct < MIN_BRIGHTNESS) pct = MIN_BRIGHTNESS;
-  lcd_.setBrightness((uint8_t)((uint16_t)pct * 255 / 100));
+  backlight((uint32_t)pct * BL_MAX / 100);
 }
 
 LGFX_Sprite& fb() { return fb_; }
@@ -107,9 +128,11 @@ void push() {
 }
 
 void powerOff() {
-  lcd_.setBrightness(0);
+  backlight(0);
   lcd_.sleep();
 }
+
+void waitIdle() { lcd_.waitDMA(); }
 
 LGFX_Device& lcd() { return lcd_; }
 
