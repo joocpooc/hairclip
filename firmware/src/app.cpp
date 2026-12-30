@@ -245,6 +245,8 @@ void handleData(const uint8_t* b, size_t n) {
 }
 
 void handleButton(buttons::Event e) {
+  static const char* const NAMES[] = {"none", "click", "double", "hold-pair", "hold-erase"};
+  if (e <= buttons::HOLD_ERASE) Serial.printf("button: %s\n", NAMES[e]);
   switch (e) {
     case buttons::CLICK: app::next(); break;
     case buttons::DOUBLE:
