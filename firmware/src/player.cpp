@@ -122,6 +122,9 @@ bool show(uint32_t id) {
 void relayout() { drewOnce_ = false; }
 
 uint32_t tick(uint32_t now, bool force) {
+  // show() may have started the item after the caller sampled `now`.
+  if ((int32_t)(now - frameStart_) < 0) now = frameStart_;
+  if ((int32_t)(now - t0_) < 0) now = t0_;
   auto& fb = display::fb();
   const bool overlay = ui::active(now);
   if (!haveContent_) {

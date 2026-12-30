@@ -27,7 +27,7 @@ QueueHandle_t queue_ = nullptr;
 
 // Upload state
 bool uploading_ = false;
-uint32_t upId_ = 0, upSize_ = 0, upCrc_ = 0, upLastData_ = 0;
+uint32_t upId_ = 0, upSize_ = 0, upCrc_ = 0, upLastData_ = 0, upStart_ = 0;
 int upPct_ = -1;
 UploadReceiver rx_;
 
@@ -90,6 +90,7 @@ void scheduleRotate() {
 
 void abortUpload(bool notify, uint8_t code) {
   if (!uploading_) return;
+  Serial.printf("upload: aborted at %lu/%lu bytes (error %u)\n", (unsigned long)rx_.received(), (unsigned long)upSize_, code);
   uploading_ = false;
   storage::uploadAbort();
   ui::setProgress(-1);
@@ -120,7 +121,8 @@ void handleControl(const uint8_t* b, size_t n) {
       const uint16_t maxPayload = (uint16_t)min<int>(ble::mtu() - 3 - 2, 510);
       rx_.begin(size, maxPayload, 4);
       uploading_ = true;
-      upId_ = id; upSize_ = size; upCrc_ = crc; upLastData_ = millis();
+      upId_ = id; upSize_ = size; upCrc_ = crc; upLastData_ = upStart_ = millis();
+      Serial.printf("upload: %08lx, %lu bytes, %u-byte chunks\n", (unsigned long)id, (unsigned long)size, maxPayload);
       upPct_ = 0;
       ui::setProgress(0);
       redraw_ = true;
@@ -137,6 +139,7 @@ void handleControl(const uint8_t* b, size_t n) {
       player::release();  // free PSRAM for verification
       uint8_t detail = 0;
       const uint8_t r = storage::uploadCommit(upId_, upSize_, upCrc_, &detail);
+      Serial.printf("upload: %s in %lu ms (code %u, detail %u)\n", r ? "rejected" : "saved", (unsigned long)(millis() - upStart_), r, detail);
       if (r) { replyError(req, r, detail); app::showItem(settings::currentId()); return; }
       replySimple(st::OK, req);
       app::showItem(upId_);
@@ -347,7 +350,8 @@ void loop() {
       default: break;
     }
   }
-  if (uploading_ && now - upLastData_ > UPLOAD_IDLE_MS) abortUpload(true, err::TIMEOUT);
+  // Fresh millis() and signed math: messages handled above stamp times later than `now`.
+  if (uploading_ && (int32_t)(millis() - upLastData_) > (int32_t)UPLOAD_IDLE_MS) abortUpload(true, err::TIMEOUT);
 
   // 2. Button.
   const buttons::Event e = buttons::poll(now);
@@ -364,7 +368,7 @@ void loop() {
 
   // 5. Sleep timer (time since the last button press or app command).
   const uint16_t sleepMin = settings::get().sleepMin;
-  if (sleepMin && !uploading_ && now - lastActivity_ >= sleepMin * 60000UL) power::requestDeepSleep(0);
+  if (sleepMin && !uploading_ && (int32_t)(millis() - lastActivity_) >= (int32_t)(sleepMin * 60000UL)) power::requestDeepSleep(0);
   power::tick(now);
 
   // 6. Draw.

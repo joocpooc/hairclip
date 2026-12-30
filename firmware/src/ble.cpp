@@ -47,6 +47,7 @@ std::atomic<bool> pairingOpenFlag_{false};
 std::atomic<uint32_t> passkeyShow_{0};  // passkey + 1 to show; 0 = nothing pending
 std::atomic<bool> passkeyClear_{false};
 std::atomic<bool> connectedEvt_{false}, disconnectedEvt_{false}, pairedEvt_{false};
+std::atomic<uint16_t> mtuEvt_{0};
 NimBLEAddress newPeer_;  // identity of a phone that just paired; written before pairedEvt_ is set
 
 bool timeLeft(uint32_t until, uint32_t now) { return until && (int32_t)(until - now) > 0; }
@@ -59,9 +60,11 @@ class ServerCb : public NimBLEServerCallbacks {
     rogue_ = false;
     pairingNow_ = false;
     connectedEvt_ = true;
-    // Ask the phone to encrypt now (a bonded phone re-encrypts silently).
-    NimBLEDevice::startSecurity(ci.getConnHandle());
+    // No startSecurity() here: the phone starts pairing (or re-encrypts with its bond) on its first
+    // protected read. Asking from both sides at once made Android drop the link mid-pairing.
   }
+
+  void onMTUChange(uint16_t mtu, NimBLEConnInfo&) override { mtuEvt_ = mtu; }
 
   void onDisconnect(NimBLEServer*, NimBLEConnInfo& ci, int) override {
     if (ci.getConnHandle() != conn_.load()) return;
@@ -220,11 +223,18 @@ void tick(uint32_t now) {
 
   // Passkey overlay (UI is only touched from this task).
   const uint32_t pk = passkeyShow_.exchange(0);
-  if (pk) ui::showPasskey(pk - 1);
+  if (pk) { ui::showPasskey(pk - 1); Serial.println("ble: pairing code shown"); }
   if (passkeyClear_.exchange(false)) ui::clearPasskey();
 
-  if (connectedEvt_.exchange(false)) connectedAt_ = now;
+  if (connectedEvt_.exchange(false)) { connectedAt_ = now; Serial.println("ble: connected"); }
+  if (const uint16_t m = mtuEvt_.exchange(0)) Serial.printf("ble: mtu %u\n", m);
+  static bool lastReady = false;
+  if (ready_.load() != lastReady) {
+    lastReady = !lastReady;
+    if (lastReady) Serial.printf("ble: authenticated, mtu %u\n", mtu());
+  }
   if (disconnectedEvt_.exchange(false)) {
+    Serial.println("ble: disconnected");
     if (!timeLeft(onUntil_, now) || (int32_t)(onUntil_ - now) < (int32_t)AFTER_DISCONNECT_MS) onUntil_ = now + AFTER_DISCONNECT_MS;
   }
   if (pairedEvt_.exchange(false)) {
@@ -236,23 +246,25 @@ void tick(uint32_t now) {
     noBonds_ = false;
     pairUntil_ = 0;  // one phone per window
     ui::message("Paired!", nullptr, 2500);
+    Serial.printf("ble: paired new phone, %d bond(s) kept\n", NimBLEDevice::getNumBonds());
   }
 
   const uint16_t c = conn_.load();
   if (running_ && c != NO_CONN) {
-    if (rogue_.load()) { server_->disconnect(c); rogue_ = false; return; }
+    if (rogue_.load()) { Serial.println("ble: rejected (not allowed to pair, or pairing failed)"); server_->disconnect(c); rogue_ = false; return; }
     const uint32_t limit = pairingNow_.load() ? PAIRING_AUTH_TIMEOUT_MS : AUTH_TIMEOUT_MS;
-    if (!ready_.load() && now - connectedAt_ > limit) server_->disconnect(c);
+    if (!ready_.load() && now - connectedAt_ > limit) { Serial.println("ble: auth timeout"); server_->disconnect(c); }
     return;  // keep the radio on while connected
   }
 
   if (timeLeft(onUntil_, now)) {
-    if (!running_) startStack();
+    if (!running_) { startStack(); Serial.println("ble: radio on"); }
     NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
     if (!adv->isAdvertising()) adv->start();
   } else if (running_) {
     onUntil_ = 0;
     stopStack();
+    Serial.println("ble: radio off");
   }
 }
 
