@@ -18,15 +18,20 @@ def main() -> None:
     data = open(path, "rb").read()
     item_id = sys.argv[3] if len(sys.argv) > 3 else f"{(zlib.crc32(path.encode()) or 1):08x}"
     crc = zlib.crc32(data) & 0xFFFFFFFF
-    with serial.Serial(port, 115200, timeout=2) as s:
+    with serial.Serial(port, 115200, timeout=10) as s:
         time.sleep(0.3)
         s.reset_input_buffer()
         s.write(f"put {item_id} {len(data)} {crc:08x}\n".encode())
         line = s.readline().decode(errors="replace").strip()
         if line != "READY":
             sys.exit(f"clip said: {line!r}")
-        for i in range(0, len(data), 4096):
-            s.write(data[i : i + 4096])
+        block = 4096  # must match PUT_BLOCK in serial_cmd.cpp
+        for i in range(0, len(data), block):
+            s.write(data[i : i + block])
+            if i + block < len(data) and s.read(1) != b"+":
+                sys.exit(f"clip stopped answering after {i + block} bytes")
+            print(f"\r{min(i + block, len(data)) * 100 // len(data)}%", end="", flush=True)
+        print()
         s.timeout = 20
         print("clip:", s.readline().decode(errors="replace").strip())
 

@@ -23,7 +23,7 @@ void begin() {
   current_ = prefs_.getULong("cur", 0);
   pl_.durationS = prefs_.getUShort("pldur", 0);
   pl_.shuffle = prefs_.getBool("plshuf", false);
-  const size_t n = prefs_.getBytes("plids", pl_.ids, sizeof pl_.ids);
+  const size_t n = prefs_.isKey("plids") ? prefs_.getBytes("plids", pl_.ids, sizeof pl_.ids) : 0;
   pl_.count = (uint8_t)(n / 4);
 }
 
@@ -52,7 +52,7 @@ void savePlaylist() {
 }
 
 size_t order(uint32_t* out, size_t max) {
-  const size_t n = prefs_.getBytes("order", out, max * 4) / 4;
+  const size_t n = prefs_.isKey("order") ? prefs_.getBytes("order", out, max * 4) / 4 : 0;
   return n;
 }
 void setOrder(const uint32_t* ids, size_t n) {

@@ -75,4 +75,4 @@
 // If the screen flickers or the button feels unresponsive on battery, set to 0.
 #define POWER_LIGHT_SLEEP 1
 // UNCONFIRMED: when to treat the battery reading as "on USB" (no battery, or charging).
-#define USB_POWER_MV 4250
+#define USB_POWER_MV 4180  // measured 4196-4206 mV on USB with no battery (2026-12-29); recheck with a battery

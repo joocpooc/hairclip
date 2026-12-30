@@ -35,7 +35,9 @@ void ls() {
   Serial.printf("%u items\n", (unsigned)n);
 }
 
-/** put <id hex> <size> <crc32 hex>, then exactly <size> raw bytes. */
+/** put <id hex> <size> <crc32 hex>, then exactly <size> raw bytes in blocks of PUT_BLOCK.
+ *  The clip prints "+" after each full block; the sender waits for it (USB CDC drops bytes on overflow). */
+constexpr uint32_t PUT_BLOCK = 4096;
 void put(uint32_t id, uint32_t size, uint32_t crc) {
   if (id == 0 || id == 0xFFFFFFFFu || size < hcl::HEADER_SIZE || size > hcl::MAX_FILE_BYTES) { Serial.println("ERR bad args"); return; }
   if (!storage::uploadBegin(size)) { Serial.println("ERR open"); return; }
@@ -47,8 +49,10 @@ void put(uint32_t id, uint32_t size, uint32_t crc) {
     if (avail > 0) {
       const size_t n = Serial.readBytes(buf, min<size_t>(min<size_t>((size_t)avail, sizeof buf), size - got));
       if (!storage::uploadAppend(buf, n)) { storage::uploadAbort(); Serial.println("ERR write"); return; }
+      const uint32_t before = got / PUT_BLOCK;
       got += n;
       last = millis();
+      if (got / PUT_BLOCK != before && got < size) Serial.write('+');
     } else if (millis() - last > 10000) {
       storage::uploadAbort();
       Serial.printf("ERR timeout after %lu bytes\n", (unsigned long)got);

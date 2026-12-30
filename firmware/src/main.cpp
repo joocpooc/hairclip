@@ -14,6 +14,7 @@
 #include "ui.h"
 
 void setup() {
+  Serial.setRxBufferSize(8192);
   Serial.begin(115200);
   // The on-board RGB LED stays off. Wi-Fi is never initialised (nothing here touches it).
   rgbLedWrite(RGB_LED_PIN, 0, 0, 0);
