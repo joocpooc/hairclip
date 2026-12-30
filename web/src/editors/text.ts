@@ -22,6 +22,9 @@ export interface TextSource {
   text: string; font: string; size: number; color: string; bg: string; align: 'left' | 'center' | 'right';
   outline: boolean; outlineColor: string; outlineWidth: number; effect: Effect; speed: number; orientation: Orientation;
 }
+/** Sideways text runs along the clip's long side: laid out wide and turned to fill a tall clip. */
+const sideways = (s: TextSource) => s.orientation === 'landscape';
+
 const defaults = (o: Orientation): TextSource => ({
   text: 'Hello ✨', font: 'rounded', size: 44, color: '#ffffff', bg: '#000000', align: 'center',
   outline: false, outlineColor: '#e4577f', outlineWidth: 3, effect: 'static', speed: 5, orientation: o,
@@ -124,7 +127,7 @@ export async function buildText(s: TextSource) {
     if (tooLong) throw new Error('too long');
     const png = await blobBytes(await toBlob(canvas, 'image/png'));
     return {
-      rendered: buildContainer({ orientation: s.orientation, codec: Codec.Png, frames: [{ data: png, durationMs: 1000 }], bg: s.bg, scroll: { width: canvas.width, height: canvas.height, speed: scrollPxPerSec(s.speed) } }),
+      rendered: buildContainer({ orientation: s.orientation, codec: Codec.Png, frames: [{ data: png, durationMs: 1000 }], bg: s.bg, scroll: { width: canvas.width, height: canvas.height, speed: scrollPxPerSec(s.speed) }, rotate: sideways(s) }),
       thumbSrc: renderPage({ ...s, effect: 'static' }, s.color),
     };
   }
@@ -135,7 +138,7 @@ export async function buildText(s: TextSource) {
   const ms = s.effect === 'rainbow' ? Math.max(40, Math.round(frameMs(s.speed) / 3)) : frameMs(s.speed);
   const frames = [];
   for (const p of pages) frames.push({ data: await blobBytes(await toBlob(p, 'image/png')), durationMs: ms });
-  return { rendered: buildContainer({ orientation: s.orientation, codec: Codec.Png, frames, bg: s.bg }), thumbSrc: pages[0] };
+  return { rendered: buildContainer({ orientation: s.orientation, codec: Codec.Png, frames, bg: s.bg, rotate: sideways(s) }), thumbSrc: pages[0] };
 }
 
 export async function openTextEditor(existing?: Item) {
@@ -217,6 +220,7 @@ export async function openTextEditor(existing?: Item) {
       h('div', { class: 'edit-stage' }, frame, warn),
       h('div', { class: 'controls' },
         area,
+        segmented<Orientation>([{ value: 'portrait', label: 'Upright' }, { value: 'landscape', label: 'Sideways' }], s.orientation, (v) => { s.orientation = v; change(); }),
         segmented<Effect>([{ value: 'static', label: 'Still' }, { value: 'scroll', label: 'Scroll' }, { value: 'blink', label: 'Blink' }, { value: 'rainbow', label: 'Rainbow' }], s.effect, (v) => {
           s.effect = v; alignSeg.hidden = v === 'scroll'; change();
         }),
@@ -227,8 +231,7 @@ export async function openTextEditor(existing?: Item) {
         h('div', { class: 'stack tight' }, h('span', { class: 'lbl' }, 'Background'), swatches(['#000000', '#ffffff', '#1d1a3a', '#3a0d24', '#0d3a2a', '#ff4d6d', '#ffd23f', '#9b5de5'], s.bg, (c) => { s.bg = c; change(); }).el),
         alignSeg,
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.outline, onchange: (e: Event) => { s.outline = (e.target as HTMLInputElement).checked; outlineBox.hidden = !s.outline; change(); } }), 'Outline'),
-        outlineBox,
-        existing ? null : segmented<Orientation>([{ value: 'portrait', label: 'Tall' }, { value: 'landscape', label: 'Wide' }], s.orientation, (v) => { s.orientation = v; change(); })));
+        outlineBox));
     alignSeg.hidden = s.effect === 'scroll';
     void rebuild().then(() => (anim = requestAnimationFrame(tick)));
     return page;

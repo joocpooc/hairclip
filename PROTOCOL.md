@@ -10,7 +10,7 @@ offset size field
 4      1    version = 1
 5      1    kind: 0 still, 1 animation, 2 scroll
 6      1    codec: 1 JPEG (baseline), 2 PNG
-7      1    flags: bit0 loop (other bits 0)
+7      1    flags: bit0 loop, bit1 rotate (other bits 0; unknown bits are ignored)
 8      2    width
 10     2    height
 12     2    frame_count
@@ -37,7 +37,7 @@ offset size field
 | 12 BadFrameSignature | JPEG frames start `FF D8 FF`, PNG frames start with the 8-byte PNG signature |
 | 13 BadScrollSpeed | scroll: 1…1000 px/s |
 
-The decoder also checks that each decoded frame's size matches the header before drawing it. If an item's orientation doesn't match the screen, it's scaled down to fit and letterboxed with the background colour. A scroll strip moves right-to-left and wraps seamlessly; the app adds a gap at the end.
+The decoder also checks that each decoded frame's size matches the header before drawing it. If an item's orientation doesn't match the screen, it's scaled down to fit and letterboxed with the background colour, unless its **rotate** flag is set: then it's turned 90° clockwise to fill the screen. The app sets rotate for sideways text. An item's orientation is wide if width > height; for a scroll strip, if its height is 172. A scroll strip moves right-to-left and wraps seamlessly; the app adds a gap at the end.
 
 ## 2. BLE GATT
 

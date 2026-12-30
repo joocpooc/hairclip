@@ -23,6 +23,7 @@ const char* containerErrorName(uint8_t e);
 struct Header {
   uint8_t kind, codec;
   bool loop;
+  bool rotate;  // flags bit1: turn 90° to fill a screen of the other orientation
   uint16_t width, height, frameCount, scrollSpeed, bg565;
 };
 struct Frame {

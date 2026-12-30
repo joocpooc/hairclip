@@ -82,11 +82,11 @@ export function bg565(hex: string) {
   return (((n >> 16) & 0xf8) << 8) | (((n >> 8) & 0xfc) << 3) | ((n & 255) >> 3);
 }
 
-export function buildContainer(o: { orientation: Orientation; codec: Codec; frames: FrameInput[]; bg?: string; scroll?: { width: number; height: number; speed: number } }) {
+export function buildContainer(o: { orientation: Orientation; codec: Codec; frames: FrameInput[]; bg?: string; scroll?: { width: number; height: number; speed: number }; rotate?: boolean }) {
   const portrait = o.orientation === 'portrait';
   const kind = o.scroll ? Kind.Scroll : o.frames.length > 1 ? Kind.Anim : Kind.Still;
   const bytes = encodeContainer({
-    kind, codec: o.codec, loop: true,
+    kind, codec: o.codec, loop: true, rotate: o.rotate,
     width: o.scroll?.width ?? (portrait ? 172 : 320),
     height: o.scroll?.height ?? (portrait ? 320 : 172),
     frameCount: o.frames.length, scrollSpeed: o.scroll?.speed ?? 0, bg565: bg565(o.bg ?? '#000000'),

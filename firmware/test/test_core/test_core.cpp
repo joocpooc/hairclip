@@ -43,6 +43,15 @@ static void test_container_parsed_fields() {
   TEST_ASSERT_EQUAL(172, hd.height);
   TEST_ASSERT_EQUAL(3, hd.frameCount);
   TEST_ASSERT_EQUAL(120, frameAt(CONT_VECS[1].data, 1).durationMs);
+  TEST_ASSERT_FALSE(hd.rotate);
+  for (const auto& v : CONT_VECS) {
+    if (strcmp(v.name, "ok-scroll-landscape-rotate") != 0) continue;
+    TEST_ASSERT_EQUAL(CE_OK, validateContainer(v.data, v.len, &hd));
+    TEST_ASSERT_TRUE(hd.rotate);
+    TEST_ASSERT_TRUE(hd.loop);
+    return;
+  }
+  TEST_FAIL_MESSAGE("rotate vector missing");
 }
 
 static void test_container_too_large() {

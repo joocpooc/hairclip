@@ -3,6 +3,7 @@ import vectors from '../../../shared/test-vectors/vectors.json';
 import { crc32 } from './crc32';
 import { parseContainer, encodeContainer, containerErrorName, ContainerError } from './container';
 import { Kind, Codec } from './constants';
+import { rotatesOn } from '../render/player';
 import {
   makeChunk, UploadReceiver, sendChunks, parseStatus, St, resolveSeq, enc, dec, st, Op, type StatusMsg,
 } from './protocol';
@@ -37,6 +38,17 @@ describe('container (shared vectors)', () => {
     expect(r.header).toMatchObject({ kind: 1, codec: 1, width: 172, height: 320, frameCount: 2, bg565: 0xf800, loop: true });
     expect(r.frames.map((f) => f.durationMs)).toEqual([50, 70]);
     expect(bytes[r.frames[1].offset + 3]).toBe(7);
+  });
+  it('rotate flag (sideways) round-trips and decides when the clip turns an item', () => {
+    const v = vectors.container.find((c) => c.name === 'ok-scroll-landscape-rotate')!;
+    const r = parseContainer(fromHex(v.hex));
+    if (!r.ok) throw new Error('vector should parse');
+    expect(r.header).toMatchObject({ rotate: true, loop: true, height: 172 });
+    expect(rotatesOn(r.header, false)).toBe(true); // wide strip on a tall clip: turned
+    expect(rotatesOn(r.header, true)).toBe(false); // already matches a wide clip
+    expect(rotatesOn({ ...r.header, rotate: false }, false)).toBe(false); // no flag: letterboxed
+    const re = encodeContainer(r.header, [{ data: fromHex(v.hex).subarray(r.frames[0].offset), durationMs: r.frames[0].durationMs }]);
+    expect(toHex(re)).toBe(v.hex);
   });
   it('the vector generator matches the encoder byte for byte', () => {
     const v = vectors.container.find((c) => c.name === 'ok-still-portrait-jpeg')!;

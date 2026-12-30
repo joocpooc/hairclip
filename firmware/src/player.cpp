@@ -16,6 +16,7 @@ size_t fileLen_ = 0;
 hcl::Header hdr_{};
 uint32_t id_ = 0;
 LGFX_Sprite content_(&display::lcd());
+LGFX_Sprite turned_(&display::lcd());  // the other orientation, for "rotate" items (allocated on demand)
 bool haveContent_ = false;
 uint16_t frame_ = 0;
 int32_t decodedFrame_ = -1;
@@ -29,6 +30,7 @@ constexpr uint32_t IDLE_MS = 1000;
 
 void freeAll() {
   content_.deleteSprite();
+  turned_.deleteSprite();
   haveContent_ = false;
   if (file_) free(file_);
   file_ = nullptr;
@@ -55,8 +57,13 @@ float fitScale(int W, int H, int w, int h) {
   return s > 1.f ? 1.f : s;
 }
 
-void compose(uint32_t now) {
-  auto& fb = display::fb();
+/** True if the item is turned 90° clockwise to fill this screen (same rule as web/src/render/player.ts). */
+bool rotates(int W, int H) {
+  const bool itemLandscape = hdr_.kind == hcl::KIND_SCROLL ? hdr_.height == 172 : hdr_.width > hdr_.height;
+  return hdr_.rotate && itemLandscape != (W > H);
+}
+
+void composeInto(LGFX_Sprite& fb, uint32_t now) {
   const int W = fb.width(), H = fb.height();
   fb.fillScreen(hdr_.bg565);
   if (hdr_.kind == hcl::KIND_SCROLL) {
@@ -78,6 +85,21 @@ void compose(uint32_t now) {
     const float s = fitScale(W, H, hdr_.width, hdr_.height);
     content_.pushRotateZoom(&fb, W / 2.f, H / 2.f, 0, s, s);
   }
+}
+
+void compose(uint32_t now) {
+  auto& fb = display::fb();
+  const int W = fb.width(), H = fb.height();
+  if (!rotates(W, H)) { composeInto(fb, now); return; }
+  if (turned_.width() != H || turned_.height() != W) {
+    turned_.deleteSprite();
+    turned_.setPsram(true);
+    turned_.setColorDepth(16);
+    if (!turned_.createSprite(H, W)) { composeInto(fb, now); return; }  // no memory: letterbox instead
+  }
+  composeInto(turned_, now);
+  fb.fillScreen(hdr_.bg565);
+  turned_.pushRotateZoom(&fb, W / 2.f, H / 2.f, 90, 1, 1);
 }
 
 }  // namespace

@@ -19,6 +19,8 @@ export const containerErrorName = (e: number) =>
 
 export interface ContainerHeader {
   kind: Kind; codec: Codec; loop: boolean;
+  /** flags bit1: on a screen of the other orientation, turn 90° clockwise to fill it instead of letterboxing. */
+  rotate?: boolean;
   width: number; height: number; frameCount: number;
   scrollSpeed: number; bg565: number;
 }
@@ -38,7 +40,7 @@ export function encodeContainer(h: ContainerHeader, frames: FrameInput[]): Uint8
   out[4] = CONTAINER_VERSION;
   out[5] = h.kind;
   out[6] = h.codec;
-  out[7] = h.loop ? 1 : 0;
+  out[7] = (h.loop ? 1 : 0) | (h.rotate ? 2 : 0);
   dv.setUint16(8, h.width, true);
   dv.setUint16(10, h.height, true);
   dv.setUint16(12, h.frameCount, true);
@@ -111,7 +113,7 @@ export function parseContainer(buf: Uint8Array): ParseResult {
   }
   return {
     ok: true,
-    header: { kind: kind as Kind, codec: codec as Codec, loop: (buf[7] & 1) === 1, width, height, frameCount, scrollSpeed, bg565: dv.getUint16(16, true) },
+    header: { kind: kind as Kind, codec: codec as Codec, loop: (buf[7] & 1) === 1, rotate: (buf[7] & 2) === 2, width, height, frameCount, scrollSpeed, bg565: dv.getUint16(16, true) },
     frames,
   };
 }

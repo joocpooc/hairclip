@@ -6,10 +6,13 @@ import { friendlyError } from '../transport/client';
 import { crc32 } from '../core/crc32';
 import { db, type Item } from '../store/db';
 import { parseContainer } from '../core/container';
+import { clipScreen } from './prefs';
 
 export function openPreview(item: Item, opts: { onDone?: () => void } = {}) {
   const view = clipView({ scale: 1.15 });
-  view.setScreen(item.orientation === 'landscape', false);
+  // Show it the way the clip will: its screen setting, not the item's (letterboxed or turned if they differ).
+  const scr = clipScreen();
+  view.setScreen(scr.landscape, scr.flip);
   void view.player.load(item.rendered);
   const parsed = parseContainer(item.rendered);
   const frames = parsed.ok ? parsed.header.frameCount : 0;

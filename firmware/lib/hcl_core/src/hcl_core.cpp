@@ -75,6 +75,7 @@ ContainerError validateContainer(const uint8_t* buf, size_t len, Header* out) {
     out->kind = kind;
     out->codec = codec;
     out->loop = (buf[7] & 1) != 0;
+    out->rotate = (buf[7] & 2) != 0;
     out->width = width;
     out->height = height;
     out->frameCount = frameCount;

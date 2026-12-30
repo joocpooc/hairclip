@@ -94,8 +94,12 @@ export class Player {
     else {
       ctx.fillStyle = rgb565ToCss(c.header.bg565);
       ctx.fillRect(0, 0, W, H);
-      if (c.header.kind === Kind.Scroll) this.drawScroll(c, W, H, now);
-      else this.drawFrame(c, W, H, now);
+      // A "rotate" item made for the other orientation is turned 90° clockwise to fill the screen
+      // (firmware/src/player.cpp does the same).
+      let w = W, h = H;
+      if (rotatesOn(c.header, W > H)) { ctx.translate(W, 0); ctx.rotate(Math.PI / 2); w = H; h = W; }
+      if (c.header.kind === Kind.Scroll) this.drawScroll(c, w, h, now);
+      else this.drawFrame(c, w, h, now);
     }
     ctx.restore();
     this.overlay?.(ctx, W, H, now);
@@ -127,6 +131,12 @@ export class Player {
     this.ctx.drawImage(strip, -x, y, sw, sh);
     if (sw - x < W) this.ctx.drawImage(strip, sw - x, y, sw, sh);
   }
+}
+
+/** True if this item is turned 90° on a screen of the given orientation. */
+export function rotatesOn(h: ContainerHeader, screenLandscape: boolean): boolean {
+  const itemLandscape = h.kind === Kind.Scroll ? h.height === 172 : h.width > h.height;
+  return !!h.rotate && itemLandscape !== screenLandscape;
 }
 
 /** The built-in animation shown when the clip is empty. firmware/src/default_anim.cpp draws the same thing. */

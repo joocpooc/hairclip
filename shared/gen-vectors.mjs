@@ -86,6 +86,7 @@ const containerCases = [
   ['bad-frame-huge-offset', { ...still, table: [{ offset: 0xffffffff }] }, 'BadFrameBounds'],
   ['bad-frame-tiny', { ...still, table: [{ size: 7 }] }, 'BadFrameBounds'],
   ['bad-signature-png-as-jpeg', { ...still, frames: [fr(PNG(20), 1000)] }, 'BadFrameSignature'],
+  ['ok-scroll-landscape-rotate', { ...scrollL, loop: 3 }, 'Ok'], // flags: loop + rotate (sideways text)
 ].map(([name, spec, expect]) => ({ name, hex: hex(build(spec)), expect }));
 containerCases.push({ name: 'too-short', hex: hex(build(still).subarray(0, 31)), expect: 'TooShort' });
 
